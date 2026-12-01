@@ -150,6 +150,7 @@ const STYLES = {
 };
 let design=null, style=null; const $=id=>document.getElementById(id);
 const QS=new URLSearchParams(location.search), REF=(QS.get('ref')||'').trim(), OUT=!!REF||QS.get('out')==='1';
+if(!OUT) Object.entries(STYLES).forEach(([n,st])=>{ st.price = n==='Plain' ? 5 : 7; });   // school prices: $5 plain, $7 with names (outside orders stay $7 / $10)
 const seller = REF&&QS.get('seller')===null ? '' : (()=>{ try{ const q=QS.get('seller'); if(q!==null){ localStorage.setItem('glowSeller', q.toUpperCase()); } return localStorage.getItem('glowSeller')||''; }catch(e){ return ''; } })();
 
 function card(el, label, sub, img, on){ const d=document.createElement('div'); d.className='opt'; d.innerHTML=(img?`<img src="${img}" alt="">`:'')+`<b>${label}</b>`+(sub?`<small>${sub}</small>`:''); d.onclick=on; el.appendChild(d); return d; }
