@@ -31,7 +31,7 @@
 <script>
 const raw=(location.hash.slice(1)||location.search.slice(1).split('&')[0]).toUpperCase().replace(/[^A-Z0-9]/g,'');
 const code=raw, box=document.getElementById('box');
-const valid=/^G\d{3}([A-Z0-9]{5})?$/.test(code);
+const valid=/^G(\d{3}|X\d{2})([A-Z0-9]{5})?$/.test(code);   // GX## = sample lamps (GX01-SAMPL, GX04-SCOUT)
 document.getElementById('code').textContent=valid?('ORDER '+(code.length>4?code.slice(0,4)+'-'+code.slice(4):code)):'';
 const enc=new TextEncoder(), hex=b=>[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('');
 const unb64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
