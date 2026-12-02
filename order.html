@@ -331,6 +331,11 @@ if(OUT){
   [...document.querySelectorAll('label')].forEach(l=>{ if(/Deliver to/.test(l.textContent)) l.innerHTML='Who is it for? &mdash; their name'; });
   document.querySelector('.sub').textContent='Holiday fundraiser • every lamp is 3D printed in white';
 }
+if(!REF&&!seller){   // school buyer on their own phone: no seller code needed to order, a seller marks it paid on the last screen
+  $('scode').classList.add('hide'); $('paynow').classList.add('hide');
+  $('paylater').textContent='Place order'; $('paylater').style.cssText='';
+  $('pay').querySelector('p').innerHTML='<b>Place your order now.</b> Then pay Mr. Gavaldon (Room HS 112) or a Chess Club member in person, or with Cash App / Venmo on the next screen. We start printing once you pay &mdash; ready <b>24&ndash;48 hours</b> after payment.';
+}
 if(REF&&!seller){
   $('scode').classList.add('hide'); $('paynow').classList.add('hide');
   $('paylater').textContent='Place order'; $('paylater').style.cssText='';
