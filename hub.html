@@ -51,11 +51,12 @@
     <div id="sellersView" style="display:none">
       <div class="k" style="margin-bottom:10px"><b style="font-size:18px">Create a seller ID</b>
         <div class="bar"><input id="sname" placeholder="Student full name" style="flex:2;min-width:180px;padding:8px 12px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--ink)">
+        <input id="scode" placeholder="4-digit code (blank = random)" inputmode="numeric" style="flex:1;min-width:140px;padding:8px 12px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--ink)">
         <input id="semail" placeholder="email (optional)" style="flex:2;min-width:160px;padding:8px 12px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--ink)">
         <button id="sadd" style="background:var(--gold);color:#fff;border-color:var(--gold)">Create ID</button></div>
-        <div class="mut">Students open <b>rcgavaldon.github.io/glow/seller.html</b> and type their ID to see their sales and take orders.</div>
+        <div class="mut">Students open <b>rcgavaldon.github.io/glow/seller.html</b> and type their code to mark orders paid (cash, or Cash App / Venmo with a screenshot). When a student hands you cash, tap <b>Got $ cash</b>.</div>
         <div id="serr" style="color:#b3261e;font-size:14px"></div></div>
-      <table><thead><tr><th>Seller</th><th>ID</th><th>Lamps</th><th>Collected</th><th>Active</th></tr></thead><tbody id="srows"></tbody></table>
+      <table><thead><tr><th>Seller</th><th>Code</th><th>Lamps</th><th>Collected</th><th>Cash to turn in</th><th class="hide-sm">Cash in / apps</th><th>Active</th></tr></thead><tbody id="srows"></tbody></table>
     </div>
   </div>
 </main>
@@ -77,7 +78,7 @@ let chan='all';
 function render(){
   const paid=orders.filter(o=>o.Status==='PAID'); const money=a=>a.reduce((s,o)=>s+Number(o.Price||0),0);
   const c=k=>orders.filter(o=>stage(o)===k).length;
-  $('kpis').innerHTML=[[orders.length,'Lamps ordered'],['$'+money(paid),'Collected'],['$'+money(orders.filter(o=>o.Status!=='PAID')),'Still owed'],[c('toprint'),'To print'],[c('todeliver'),'To deliver'],[c('done'),'Delivered']].map(([v,l])=>`<div class="k"><b>${v}</b><span>${l}</span></div>`).join('');
+  $('kpis').innerHTML=[[orders.length,'Lamps ordered'],['$'+money(paid),'Collected'],['$'+money(orders.filter(o=>o.Status!=='PAID')),'Still owed'],['$'+money(paid.filter(o=>o['Pay method']==='Cash'&&!o['Cash in']&&o['Paid to'])),'Cash with sellers'],[c('toprint'),'To print'],[c('todeliver'),'To deliver'],[c('done'),'Delivered']].map(([v,l])=>`<div class="k"><b>${v}</b><span>${l}</span></div>`).join('');
   const by={}; paid.forEach(o=>{ const s=o['Paid to']||'?'; by[s]=(by[s]||0)+Number(o.Price||0); });
   $('sellers').innerHTML=Object.entries(by).map(([s,v])=>`<span>${esc(s)}: <b>$${v}</b></span>`).join('');
   $('filters').innerHTML=FILTERS.map(([k,l])=>`<button class="f ${filt===k?'on':''}" data-f="${k}">${l} (${k==='all'?orders.length:c(k)})</button>`).join('');
@@ -92,28 +93,39 @@ function render(){
     return `<tr><td><b>${esc(o['Order #'])}</b><div class="mut">cart ${esc(o.Cart)}</div></td>
       <td><b>${esc(o['Deliver to'])}</b><div class="mut">${o.Channel==='Out of school'?'<b style="color:#b07a1e">OUT OF SCHOOL</b> &bull; via '+esc(o['Seller link']||o['Paid to']||'')+(o.Contact?' &bull; '+esc(o.Contact):''):'grade '+esc(o.Grade)+' &bull; period '+esc(o.Period)+(o.Teacher?' &bull; '+esc(o.Teacher):'')}</div></td>
       <td>${esc(o.Design)} &bull; ${esc(o.Style)}${w?`<div><b>${esc(w)}</b></div>`:''}${o['Gift message']?`<div class="mut">“${esc(o['Gift message'])}”</div>`:''}</td>
-      <td class="hide-sm">${esc(o['Buyer name'])}${o['Buyer email']?'<div class="mut">'+esc(o['Buyer email'])+'</div>':''}${o['Buyer 1st period']?'<div class="mut">1st per: '+esc(o['Buyer 1st period'])+'</div>':''}${o.Channel!=='Out of school'&&o.Contact?'<div class="mut">'+esc(o.Contact)+'</div>':''}<div class="mut">$${esc(o.Price)} ${o['Paid to']?'&bull; paid to '+esc(o['Paid to']):''}</div></td>
+      <td class="hide-sm">${esc(o['Buyer name'])}${o['Buyer email']?'<div class="mut">'+esc(o['Buyer email'])+'</div>':''}${o['Buyer 1st period']?'<div class="mut">1st per: '+esc(o['Buyer 1st period'])+'</div>':''}${o.Channel!=='Out of school'&&o.Contact?'<div class="mut">'+esc(o.Contact)+'</div>':''}<div class="mut">$${esc(o.Price)} ${o['Paid to']?'&bull; paid to '+esc(o['Paid to']):''}${o['Pay method']?' &bull; '+esc(o['Pay method']):''}${o['Pay method']==='Cash'?(o['Cash in']?' &bull; cash turned in':' &bull; <b style="color:#8a6200">cash not turned in</b>'):''}</div>${o.Proof?`<button class="tg pf" data-id="${esc(o.Proof)}">&#128247; Screenshot</button>`:''}</td>
       <td><span class="st ${st[1]}">${st[0]}</span></td>
       <td>${o.Status!=='PAID'?`<button class="tg" data-c="${esc(o['Order #'])}" data-k="Paid">Mark paid</button>`:''}
+          ${o['Pay method']==='Cash'?`<button class="tg ${o['Cash in']?'on':''}" data-c="${esc(o['Order #'])}" data-k="Cash in">Cash in</button>`:''}
           <button class="tg ${o.Printed?'on':''}" data-c="${esc(o['Order #'])}" data-k="Printed">Printed</button>
           <button class="tg ${o.Delivered?'on':''}" data-c="${esc(o['Order #'])}" data-k="Delivered">Delivered</button></td></tr>`; }).join('') || `<tr><td colspan="6" class="mut">No orders here yet.</td></tr>`;
-  [...document.querySelectorAll('.tg')].forEach(b=>b.onclick=async()=>{ b.disabled=true; const on=!b.classList.contains('on');
+  [...document.querySelectorAll('.pf')].forEach(b=>b.onclick=()=>showProof(b.dataset.id,b));
+  [...document.querySelectorAll('.tg:not(.pf)')].forEach(b=>b.onclick=async()=>{ b.disabled=true; const on=!b.classList.contains('on');
     const r=await fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action:'admin',key:KEY,code:b.dataset.c,field:b.dataset.k,value:on})}); const j=await r.json();
     if(!j.ok) alert(j.error); await load(); });
 }
 
+async function showProof(id,b){ b.disabled=true; const w=window.open('','_blank');
+  try{ const j=await (await fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action:'proof',key:KEY,id:id})})).json();
+    if(!j.ok) throw new Error(j.error); if(w){ w.document.title=j.name; w.document.body.style.cssText='margin:0;background:#111;text-align:center';
+      const im=w.document.createElement('img'); im.src=j.data; im.style.cssText='max-width:100%;max-height:100vh'; w.document.body.appendChild(im); } }
+  catch(e){ if(w) w.close(); alert('Could not open the screenshot: '+e.message); } b.disabled=false; }
 // ---- sellers tab ----
 async function sellers(body){ const r=await fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(Object.assign({action:'sellers',key:KEY},body||{}))}); return r.json(); }
 function drawSellers(j){
   if(!j.ok){ $('serr').textContent=j.error; return; } $('serr').textContent='';
-  $('srows').innerHTML=j.sellers.sort((a,b)=>b.money-a.money).map(s=>`<tr><td><b>${esc(s.name)}</b><div class="mut">${esc(s.email)}</div></td><td><code style="font-size:15px">${esc(s.code)}</code></td><td>${s.lamps}</td><td>$${s.money}</td>
+  if(j.marked!==undefined) alert('Marked $'+j.marked+' cash as turned in.');
+  $('srows').innerHTML=j.sellers.sort((a,b)=>b.owe-a.owe||b.money-a.money).map(s=>`<tr><td><b>${esc(s.name)}</b><div class="mut">${esc(s.email)}</div></td><td><code style="font-size:15px">${esc(s.code)}</code> <button class="tg cc" data-name="${esc(s.name)}">change</button></td><td>${s.lamps}</td><td>$${s.money}</td>
+    <td>${s.owe?`<b style="color:#8a6200">$${s.owe}</b> <button class="tg ci" data-name="${esc(s.name)}" data-owe="${s.owe}">Got $${s.owe} cash</button>`:'$0'}</td><td class="hide-sm">$${s.cashIn} cash in<div class="mut">$${s.apps} Cash App/Venmo</div></td>
     <td><button class="tg ${s.active?'on':''}" data-code="${esc(s.code)}" data-on="${s.active?1:0}">${s.active?'On':'Off'}</button></td></tr>`).join('');
-  [...$('srows').querySelectorAll('.tg')].forEach(b=>b.onclick=async()=>{ b.disabled=true; drawSellers(await sellers({op:'active',code:b.dataset.code,value:b.dataset.on!=='1'})); });
+  [...$('srows').querySelectorAll('.tg[data-code]')].forEach(b=>b.onclick=async()=>{ b.disabled=true; drawSellers(await sellers({op:'active',code:b.dataset.code,value:b.dataset.on!=='1'})); });
+  [...$('srows').querySelectorAll('.ci')].forEach(b=>b.onclick=async()=>{ if(!confirm(`Got $${b.dataset.owe} cash from ${b.dataset.name}?`)) return; b.disabled=true; drawSellers(await sellers({op:'cashin',name:b.dataset.name})); });
+  [...$('srows').querySelectorAll('.cc')].forEach(b=>b.onclick=async()=>{ const c=prompt('New code for '+b.dataset.name+' (4+ digits/letters):'); if(!c) return; b.disabled=true; drawSellers(await sellers({op:'code',name:b.dataset.name,code:c})); });
 }
 $('tabO').onclick=()=>{ $('ordersView').style.display='block'; $('sellersView').style.display='none'; $('tabO').classList.add('on'); $('tabS').classList.remove('on'); };
 $('tabS').onclick=async()=>{ $('ordersView').style.display='none'; $('sellersView').style.display='block'; $('tabS').classList.add('on'); $('tabO').classList.remove('on'); drawSellers(await sellers({})); };
 $('sadd').onclick=async()=>{ const n=$('sname').value.trim(); if(!n){ $('serr').textContent='Type the student\'s name.'; return; } $('sadd').disabled=true;
-  const j=await sellers({op:'add',name:n,email:$('semail').value.trim()}); $('sadd').disabled=false; if(j.ok){ $('sname').value=''; $('semail').value=''; } drawSellers(j); };
+  const j=await sellers({op:'add',name:n,code:$('scode').value.trim(),email:$('semail').value.trim()}); $('sadd').disabled=false; if(j.ok){ $('sname').value=''; $('scode').value=''; $('semail').value=''; } drawSellers(j); };
 
 $('q').oninput=render; $('refresh').onclick=load;
 $('go').onclick=()=>{ KEY=$('key').value.trim(); try{localStorage.setItem('glowHubKey',KEY)}catch(e){} load(); };

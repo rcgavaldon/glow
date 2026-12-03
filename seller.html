@@ -22,6 +22,8 @@
   ol{padding-left:20px;margin:6px 0} li{margin:4px 0}
   .pc{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:8px 0;font-size:14px}
   .pc button{margin-top:8px;padding:10px;font-size:15px;background:var(--ok)}
+  .pm{display:flex;gap:6px} .pm button{flex:1;font-size:14px;padding:10px 4px} .pm .ca{background:#00a83a} .pm .vm{background:#008cff}
+  .big .owe{background:#fff3cd;border-color:#e8d48f} .big .owe b{color:#6b4a00}
   .tabs{display:flex;gap:6px;margin-top:8px} .tabs button{margin:0;padding:9px;font-size:14px;background:#888} .tabs button.on{background:var(--gold)}
   .link{word-break:break-all;font-size:13px;background:var(--bg);border-radius:8px;padding:8px;margin-top:6px}
 </style>
@@ -31,17 +33,18 @@
   <h1>♞ Chess Club Seller</h1>
   <div class="sub">Holiday Glow Lamps fundraiser</div>
   <div id="login" class="card" style="display:none">
-    <p style="margin-top:0">Type the <b>seller ID</b> Mr. Gavaldon gave you:</p>
-    <input id="code" maxlength="8" autocomplete="off" placeholder="ABC123">
+    <p style="margin-top:0">Type the <b>seller code</b> Mr. Gavaldon gave you:</p>
+    <input id="code" maxlength="8" autocomplete="off" inputmode="numeric" placeholder="4-digit code">
     <button id="go">Open my seller page</button>
     <div class="err" id="err"></div>
   </div>
   <div id="me" style="display:none">
     <div class="card" style="text-align:center"><div class="mut">Seller</div><div style="font:700 22px Georgia,serif" id="name"></div><div class="mut">ID <b id="cid"></b></div></div>
-    <div class="big" style="margin-top:12px"><div><b id="lamps">0</b><span>Lamps sold</span></div><div><b id="money">$0</b><span>Collected</span></div></div>
+    <div class="big" style="margin-top:12px"><div><b id="lamps">0</b><span>Lamps sold</span></div><div><b id="money">$0</b><span>Collected</span></div><div class="owe"><b id="owe">$0</b><span>Cash to turn in</span></div></div>
+    <div class="mut" style="text-align:center;margin-top:6px">Cash to turn in = cash you collected that you still need to give Mr. Gavaldon. Cash App / Venmo money goes straight to him.</div>
     <a class="btn" id="sell" href="#">Take a school order on this phone</a>
     <a class="btn" id="sellOut" href="#" style="background:#555">Take an outside order on this phone</a>
-    <div class="card"><b>Pending orders</b> <span class="mut">&mdash; collect the money, then tap <b>Mark paid</b> so it gets printed</span>
+    <div class="card"><b>Pending orders</b> <span class="mut">&mdash; once they pay, tap how they paid. Cash App / Venmo needs a screenshot of the payment.</span>
       <div class="tabs"><button id="tIn" class="on">In school (<span id="nIn">0</span>)</button><button id="tOut">Out of school (<span id="nOut">0</span>)</button></div>
       <div id="pend" class="mut">None.</div></div>
     <div class="card"><b>Your outside order link</b>
@@ -51,9 +54,9 @@
     <div class="card"><b>How selling works</b>
       <ol><li>Tap <b>Take an order</b> and hand the phone to your buyer (or type for them).</li>
       <li>They design the lamp(s) and add who it's for.</li>
-      <li><b>Collect the cash first</b>, then tap <b>Pay &amp; place order</b>. Your ID is filled in for you.</li>
-      <li>Turn the cash in to Mr. Gavaldon. Your total here should match.</li></ol>
-      <div class="mut">Never share your seller ID. Anyone with it can mark orders as paid in your name.</div></div>
+      <li><b>Cash:</b> collect it, then tap <b>Paid cash</b>. Bring the cash to Mr. Gavaldon &mdash; your <b>Cash to turn in</b> goes back to $0 when he takes it.</li>
+      <li><b>Cash App / Venmo:</b> they pay Mr. Gavaldon from their phone ($rcgavaldon / @robert-Gavaldon). Take a screenshot of their payment, tap <b>Cash App</b> or <b>Venmo</b> on their order and attach it. Nothing to turn in.</li></ol>
+      <div class="mut">Never share your seller code. Anyone with it can mark orders as paid in your name.</div></div>
     <div class="card"><b>Your orders</b><div id="orders" class="mut">None yet.</div></div>
     <button id="out" style="background:#555">Log out</button>
   </div>
@@ -68,24 +71,36 @@ async function open_(c){
   if(!j.ok){ $('login').style.display='block'; $('me').style.display='none'; $('err').textContent=c?j.error:''; return; }
   try{ localStorage.setItem('glowSeller',c.toUpperCase()); }catch(e){}
   $('login').style.display='none'; $('me').style.display='block';
-  $('name').textContent=j.seller; $('cid').textContent=c.toUpperCase(); $('lamps').textContent=j.lamps; $('money').textContent='$'+j.money;
+  $('name').textContent=j.seller; $('cid').textContent=c.toUpperCase(); $('lamps').textContent=j.lamps; $('money').textContent='$'+j.money; $('owe').textContent='$'+(j.owe||0);
   $('sell').href='order.html?seller='+encodeURIComponent(c.toUpperCase());
   $('sellOut').href='order.html?out=1&seller='+encodeURIComponent(c.toUpperCase());
   const link=new URL('order.html?ref='+j.ref, location.href).href; $('olink').textContent=link;
   $('share').onclick=async()=>{ try{ if(navigator.share){ await navigator.share({title:'Order a Glow Lamp',text:'Order a custom 3D-printed glow lamp:',url:link}); return; } }catch(e){}
     try{ await navigator.clipboard.writeText(link); $('share').textContent='Copied!'; setTimeout(()=>$('share').textContent='Share / copy link',1500); }catch(e){ prompt('Copy this link:',link); } };
   PEND={in:j.pendingIn||[],out:j.pendingOut||[]}; $('nIn').textContent=PEND.in.length; $('nOut').textContent=PEND.out.length; showPend();
-  $('orders').innerHTML=j.orders.length?j.orders.map(o=>`<div class="o"><span><b>${esc(o.code)}</b> &bull; ${esc(o.design)} &bull; ${esc(o.style)} &bull; for ${esc(o.forName)}</span><span>${o.delivered?'Delivered':o.printed?'Printed':'Paid'}</span></div>`).join(''):'None yet.';
+  $('orders').innerHTML=j.orders.length?j.orders.map(o=>`<div class="o"><span><b>${esc(o.code)}</b> &bull; ${esc(o.design)} &bull; ${esc(o.style)} &bull; for ${esc(o.forName)}</span><span>${o.method==='Cash'?(o.cashIn?'Cash turned in':'<b>Cash to turn in</b>'):esc(o.method||'Paid')} &bull; ${o.delivered?'Delivered':o.printed?'Printed':'Paid'}</span></div>`).join(''):'None yet.';
 }
 let PEND={in:[],out:[]}, TAB='in';
 function showPend(){ const L=PEND[TAB];
   $('pend').innerHTML=L.length?L.map((o,i)=>`<div class="pc"><b>${esc(o.buyer)}</b>${o.bteach?` (1st per: ${esc(o.bteach)})`:''} &bull; $${o.total}${o.contact?` &bull; ${esc(o.contact)}`:''}
     ${o.items.map(it=>`<div>${esc(it.design)} &bull; ${esc(it.style)}${it.words.length?' &bull; '+esc(it.words.join(' / ')):''} &bull; for ${esc(it.forName)}${it.grade?` (gr ${esc(it.grade)}, per ${esc(it.per)}${it.teacher?', '+esc(it.teacher):''})`:''}</div>`).join('')}
-    <button data-i="${i}">Mark paid ($${o.total} collected)</button></div>`).join(''):'None.';
-  [...$('pend').querySelectorAll('button')].forEach(b=>b.onclick=async()=>{ const o=L[+b.dataset.i];
-    if(!confirm(`Collected $${o.total} from ${o.buyer}? This sends it to print.`)) return; b.disabled=true;
-    const j=await (await fetch(API,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({action:'pay',cart:o.cart,seller:code})})).json();
-    if(!j.ok){ alert(j.error); b.disabled=false; return; } open_(code); }); }
+    <div class="pm"><button data-i="${i}" data-m="Cash">&#128181; Paid cash</button><button class="ca" data-i="${i}" data-m="Cash App">Cash App</button><button class="vm" data-i="${i}" data-m="Venmo">Venmo</button></div></div>`).join(''):'None.';
+  [...$('pend').querySelectorAll('button')].forEach(b=>b.onclick=()=>markPaid(L[+b.dataset.i],b.dataset.m,b)); }
+function shrink(file){ return new Promise((res,rej)=>{ const img=new Image(); img.onload=()=>{ const s=Math.min(1,1400/Math.max(img.width,img.height)); const c=document.createElement('canvas');
+  c.width=Math.round(img.width*s); c.height=Math.round(img.height*s); c.getContext('2d').drawImage(img,0,0,c.width,c.height); URL.revokeObjectURL(img.src); res(c.toDataURL('image/jpeg',0.75)); };
+  img.onerror=()=>rej(new Error('Could not read that picture. Try a screenshot (PNG or JPG).')); img.src=URL.createObjectURL(file); }); }
+function pickPic(){ return new Promise(res=>{ const f=document.createElement('input'); f.type='file'; f.accept='image/*'; f.style.display='none'; document.body.appendChild(f); f.onchange=()=>{ res(f.files[0]||null); f.remove(); }; f.click(); }); }
+async function markPaid(o,m,b){
+  let proof='';
+  if(m==='Cash'){ if(!confirm(`Collected $${o.total} CASH from ${o.buyer}?\n\nThis sends it to print, and you turn the $${o.total} in to Mr. Gavaldon.`)) return; }
+  else { if(!confirm(`${o.buyer} paid $${o.total} by ${m}?\n\nNext, pick the screenshot of the payment (it must show $${o.total} sent to Mr. Gavaldon).`)) return;
+    const file=await pickPic(); if(!file) return;
+    try{ proof=await shrink(file); }catch(e){ alert(e.message); return; } }
+  [...b.parentNode.querySelectorAll('button')].forEach(x=>x.disabled=true); b.textContent='Saving...';
+  try{ const j=await (await fetch(API,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({action:'pay',cart:o.cart,seller:code,method:m,proof:proof})})).json();
+    if(!j.ok) throw new Error(j.error); }
+  catch(e){ alert('Not saved: '+e.message); }
+  open_(code); }
 $('tIn').onclick=()=>{ TAB='in'; $('tIn').classList.add('on'); $('tOut').classList.remove('on'); showPend(); };
 $('tOut').onclick=()=>{ TAB='out'; $('tOut').classList.add('on'); $('tIn').classList.remove('on'); showPend(); };
 $('go').onclick=()=>{ code=$('code').value.trim().toUpperCase(); open_(code); };
