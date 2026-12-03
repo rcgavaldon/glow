@@ -121,6 +121,19 @@
   </div>
 </main>
 <script>
+// Auto-update: if a newer version of this page is live, reload once to get it (never mid-typing)
+const BUILD='20261203-095138';
+(function(){ let dirty=false; document.addEventListener('input',()=>{dirty=true;},true);
+  const chk=async(onShow)=>{ try{
+    const v=(await (await fetch('version.json?ts='+Date.now(),{cache:'no-store'})).json()).v;
+    if(!v||v===BUILD||(onShow&&dirty)) return;
+    const k='glowReload:'+v; if(sessionStorage.getItem(k)) return; sessionStorage.setItem(k,'1');
+    const u=new URL(location.href); u.searchParams.set('v',v); location.replace(u.toString());
+  }catch(e){} };
+  chk(false); document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible') chk(true); });
+})();
+</script>
+<script>
 // Shared bad-word check (same list used by the order page and the Apps Script backend).
 // Normalizes leetspeak/spacing tricks; whole-word list catches short words without hitting names like "Cassandra".
 var BW_WORDS = ['ass','asses','arse','bitch','bitches','bastard','cock','cocks','cum','cunt','damn','dick','dicks','dildo','fag','fags','faggot','fuck','fucks','fucker','fucking','hell','hoe','hoes','jizz','kkk','nazi','nigga','nigger','penis','porn','pussy','rape','sex','sexy','shit','shits','shitty','slut','sluts','tit','tits','twat','vagina','whore','wtf','stfu','milf','boob','boobs','anal','retard','retarded','kys',

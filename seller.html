@@ -74,6 +74,19 @@
   </div>
 </main>
 <script>
+// Auto-update: if a newer version of this page is live, reload once to get it (never mid-typing)
+const BUILD='20261203-095138';
+(function(){ let dirty=false; document.addEventListener('input',()=>{dirty=true;},true);
+  const chk=async(onShow)=>{ try{
+    const v=(await (await fetch('version.json?ts='+Date.now(),{cache:'no-store'})).json()).v;
+    if(!v||v===BUILD||(onShow&&dirty)) return;
+    const k='glowReload:'+v; if(sessionStorage.getItem(k)) return; sessionStorage.setItem(k,'1');
+    const u=new URL(location.href); u.searchParams.set('v',v); location.replace(u.toString());
+  }catch(e){} };
+  chk(false); document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible') chk(true); });
+})();
+</script>
+<script>
 const API = 'https://script.google.com/macros/s/AKfycbwjGLyOPWmt-HEdDSuqC_hzxM0vHVcqmwDSRrwid8x1l4uEjVADZyMbafsvh7urklYM/exec';
 const $=id=>document.getElementById(id); const esc=t=>String(t??'').replace(/&/g,'&amp;').replace(/</g,'&lt;');
 let code='', uid=''; try{ code=localStorage.getItem('glowSeller')||''; uid=localStorage.getItem('glowSellerUid')||''; }catch(e){}
