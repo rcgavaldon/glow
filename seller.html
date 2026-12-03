@@ -35,9 +35,8 @@
   <div id="login" class="card" style="display:none">
     <p style="margin-top:0">Type the <b>seller code</b> Mr. Gavaldon gave you:</p>
     <input id="code" maxlength="8" autocomplete="off" inputmode="numeric" placeholder="4-digit code">
-    <p style="margin:12px 0 0">and your <b>US Chess ID</b>:</p>
-    <input id="uid" maxlength="12" autocomplete="off" inputmode="numeric" placeholder="US Chess ID">
-    <div class="mut" style="margin-top:6px">This phone remembers you after the first time. Never post your code or ID in the group chat.</div>
+    <input id="uid" type="hidden" value="">
+    <div class="mut" style="margin-top:6px">This phone remembers you after the first time. Your code is private — never post it in the group chat.</div>
     <button id="go">Open my seller page</button>
     <div class="err" id="err"></div>
   </div>
