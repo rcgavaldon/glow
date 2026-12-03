@@ -35,6 +35,9 @@
   <div id="login" class="card" style="display:none">
     <p style="margin-top:0">Type the <b>seller code</b> Mr. Gavaldon gave you:</p>
     <input id="code" maxlength="8" autocomplete="off" inputmode="numeric" placeholder="4-digit code">
+    <p style="margin:12px 0 0">and your <b>US Chess ID</b>:</p>
+    <input id="uid" maxlength="12" autocomplete="off" inputmode="numeric" placeholder="US Chess ID">
+    <div class="mut" style="margin-top:6px">This phone remembers you after the first time. Never post your code or ID in the group chat.</div>
     <button id="go">Open my seller page</button>
     <div class="err" id="err"></div>
   </div>
@@ -64,16 +67,16 @@
 <script>
 const API = 'https://script.google.com/macros/s/AKfycbwjGLyOPWmt-HEdDSuqC_hzxM0vHVcqmwDSRrwid8x1l4uEjVADZyMbafsvh7urklYM/exec';
 const $=id=>document.getElementById(id); const esc=t=>String(t??'').replace(/&/g,'&amp;').replace(/</g,'&lt;');
-let code=new URLSearchParams(location.search).get('code')||''; try{ code=code||localStorage.getItem('glowSeller')||''; }catch(e){}
+let code='', uid=''; try{ code=localStorage.getItem('glowSeller')||''; uid=localStorage.getItem('glowSellerUid')||''; }catch(e){}
 async function open_(c){
   $('err').textContent='';
-  const j=await (await fetch(API+'?'+new URLSearchParams({action:'sellerStats',code:c}))).json();
+  const j=await (await fetch(API+'?'+new URLSearchParams({action:'sellerStats',code:c,uid:uid}))).json();
   if(!j.ok){ $('login').style.display='block'; $('me').style.display='none'; $('err').textContent=c?j.error:''; return; }
-  try{ localStorage.setItem('glowSeller',c.toUpperCase()); }catch(e){}
+  try{ localStorage.setItem('glowSeller',c.toUpperCase()); localStorage.setItem('glowSellerUid',uid); }catch(e){}
   $('login').style.display='none'; $('me').style.display='block';
   $('name').textContent=j.seller; $('cid').textContent=c.toUpperCase(); $('lamps').textContent=j.lamps; $('money').textContent='$'+j.money; $('owe').textContent='$'+(j.owe||0);
-  $('sell').href='order.html?seller='+encodeURIComponent(c.toUpperCase());
-  $('sellOut').href='order.html?out=1&seller='+encodeURIComponent(c.toUpperCase());
+  $('sell').href='order.html?seller='+encodeURIComponent(c.toUpperCase())+'&uid='+encodeURIComponent(uid);
+  $('sellOut').href='order.html?out=1&seller='+encodeURIComponent(c.toUpperCase())+'&uid='+encodeURIComponent(uid);
   const link=new URL('order.html?ref='+j.ref, location.href).href; $('olink').textContent=link;
   $('share').onclick=async()=>{ try{ if(navigator.share){ await navigator.share({title:'Order a Glow Lamp',text:'Order a custom 3D-printed glow lamp:',url:link}); return; } }catch(e){}
     try{ await navigator.clipboard.writeText(link); $('share').textContent='Copied!'; setTimeout(()=>$('share').textContent='Share / copy link',1500); }catch(e){ prompt('Copy this link:',link); } };
@@ -97,14 +100,14 @@ async function markPaid(o,m,b){
     const file=await pickPic(); if(!file) return;
     try{ proof=await shrink(file); }catch(e){ alert(e.message); return; } }
   [...b.parentNode.querySelectorAll('button')].forEach(x=>x.disabled=true); b.textContent='Saving...';
-  try{ const j=await (await fetch(API,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({action:'pay',cart:o.cart,seller:code,method:m,proof:proof})})).json();
+  try{ const j=await (await fetch(API,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({action:'pay',cart:o.cart,seller:code,uid:uid,method:m,proof:proof})})).json();
     if(!j.ok) throw new Error(j.error); }
   catch(e){ alert('Not saved: '+e.message); }
   open_(code); }
 $('tIn').onclick=()=>{ TAB='in'; $('tIn').classList.add('on'); $('tOut').classList.remove('on'); showPend(); };
 $('tOut').onclick=()=>{ TAB='out'; $('tOut').classList.add('on'); $('tIn').classList.remove('on'); showPend(); };
-$('go').onclick=()=>{ code=$('code').value.trim().toUpperCase(); open_(code); };
-$('out').onclick=()=>{ try{ localStorage.removeItem('glowSeller'); }catch(e){} location.href=location.pathname; };
+$('go').onclick=()=>{ code=$('code').value.trim().toUpperCase(); uid=$('uid').value.replace(/\D/g,''); open_(code); };
+$('out').onclick=()=>{ try{ localStorage.removeItem('glowSeller'); localStorage.removeItem('glowSellerUid'); }catch(e){} location.href=location.pathname; };
 if(code) open_(code).catch(()=>{ $('login').style.display='block'; }); else $('login').style.display='block';
 </script>
 </body>

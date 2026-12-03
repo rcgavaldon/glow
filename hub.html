@@ -52,11 +52,12 @@
       <div class="k" style="margin-bottom:10px"><b style="font-size:18px">Create a seller ID</b>
         <div class="bar"><input id="sname" placeholder="Student full name" style="flex:2;min-width:180px;padding:8px 12px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--ink)">
         <input id="scode" placeholder="4-digit code (blank = random)" inputmode="numeric" style="flex:1;min-width:140px;padding:8px 12px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--ink)">
+        <input id="suid" placeholder="US Chess ID" inputmode="numeric" style="flex:1;min-width:130px;padding:8px 12px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--ink)">
         <input id="semail" placeholder="email (optional)" style="flex:2;min-width:160px;padding:8px 12px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--ink)">
         <button id="sadd" style="background:var(--gold);color:#fff;border-color:var(--gold)">Create ID</button></div>
-        <div class="mut">Students open <b>rcgavaldon.github.io/glow/seller.html</b> and type their code to mark orders paid (cash, or Cash App / Venmo with a screenshot). When a student hands you cash, tap <b>Got $ cash</b>.</div>
+        <div class="mut">Students open <b>rcgavaldon.github.io/glow/seller.html</b> and type their code + US Chess ID to mark orders paid (cash, or Cash App / Venmo with a screenshot). When a student hands you cash, tap <b>Got $ cash</b>.</div>
         <div id="serr" style="color:#b3261e;font-size:14px"></div></div>
-      <table><thead><tr><th>Seller</th><th>Code</th><th>Lamps</th><th>Collected</th><th>Cash to turn in</th><th class="hide-sm">Cash in / apps</th><th>Active</th></tr></thead><tbody id="srows"></tbody></table>
+      <table><thead><tr><th>Seller</th><th>Code</th><th>US Chess ID</th><th>Lamps</th><th>Collected</th><th>Cash to turn in</th><th class="hide-sm">Cash in / apps</th><th>Active</th></tr></thead><tbody id="srows"></tbody></table>
     </div>
   </div>
 </main>
@@ -115,17 +116,18 @@ async function sellers(body){ const r=await fetch(API,{method:'POST',headers:{'C
 function drawSellers(j){
   if(!j.ok){ $('serr').textContent=j.error; return; } $('serr').textContent='';
   if(j.marked!==undefined) alert('Marked $'+j.marked+' cash as turned in.');
-  $('srows').innerHTML=j.sellers.sort((a,b)=>b.owe-a.owe||b.money-a.money).map(s=>`<tr><td><b>${esc(s.name)}</b><div class="mut">${esc(s.email)}</div></td><td><code style="font-size:15px">${esc(s.code)}</code> <button class="tg cc" data-name="${esc(s.name)}">change</button></td><td>${s.lamps}</td><td>$${s.money}</td>
+  $('srows').innerHTML=j.sellers.sort((a,b)=>b.owe-a.owe||b.money-a.money).map(s=>`<tr><td><b>${esc(s.name)}</b><div class="mut">${esc(s.email)}</div></td><td><code style="font-size:15px">${esc(s.code)}</code> <button class="tg cc" data-name="${esc(s.name)}">change</button></td><td>${s.uid?esc(s.uid):'<b style="color:#b3261e">none</b>'} <button class="tg ui" data-name="${esc(s.name)}">${s.uid?'change':'add'}</button></td><td>${s.lamps}</td><td>$${s.money}</td>
     <td>${s.owe?`<b style="color:#8a6200">$${s.owe}</b> <button class="tg ci" data-name="${esc(s.name)}" data-owe="${s.owe}">Got $${s.owe} cash</button>`:'$0'}</td><td class="hide-sm">$${s.cashIn} cash in<div class="mut">$${s.apps} Cash App/Venmo</div></td>
     <td><button class="tg ${s.active?'on':''}" data-code="${esc(s.code)}" data-on="${s.active?1:0}">${s.active?'On':'Off'}</button></td></tr>`).join('');
   [...$('srows').querySelectorAll('.tg[data-code]')].forEach(b=>b.onclick=async()=>{ b.disabled=true; drawSellers(await sellers({op:'active',code:b.dataset.code,value:b.dataset.on!=='1'})); });
   [...$('srows').querySelectorAll('.ci')].forEach(b=>b.onclick=async()=>{ if(!confirm(`Got $${b.dataset.owe} cash from ${b.dataset.name}?`)) return; b.disabled=true; drawSellers(await sellers({op:'cashin',name:b.dataset.name})); });
+  [...$('srows').querySelectorAll('.ui')].forEach(b=>b.onclick=async()=>{ const c=prompt('US Chess ID for '+b.dataset.name+' (numbers only; blank = none):'); if(c===null) return; b.disabled=true; drawSellers(await sellers({op:'uid',name:b.dataset.name,uid:c})); });
   [...$('srows').querySelectorAll('.cc')].forEach(b=>b.onclick=async()=>{ const c=prompt('New code for '+b.dataset.name+' (4+ digits/letters):'); if(!c) return; b.disabled=true; drawSellers(await sellers({op:'code',name:b.dataset.name,code:c})); });
 }
 $('tabO').onclick=()=>{ $('ordersView').style.display='block'; $('sellersView').style.display='none'; $('tabO').classList.add('on'); $('tabS').classList.remove('on'); };
 $('tabS').onclick=async()=>{ $('ordersView').style.display='none'; $('sellersView').style.display='block'; $('tabS').classList.add('on'); $('tabO').classList.remove('on'); drawSellers(await sellers({})); };
 $('sadd').onclick=async()=>{ const n=$('sname').value.trim(); if(!n){ $('serr').textContent='Type the student\'s name.'; return; } $('sadd').disabled=true;
-  const j=await sellers({op:'add',name:n,code:$('scode').value.trim(),email:$('semail').value.trim()}); $('sadd').disabled=false; if(j.ok){ $('sname').value=''; $('scode').value=''; $('semail').value=''; } drawSellers(j); };
+  const j=await sellers({op:'add',name:n,code:$('scode').value.trim(),uid:$('suid').value.trim(),email:$('semail').value.trim()}); $('sadd').disabled=false; if(j.ok){ $('sname').value=''; $('scode').value=''; $('suid').value=''; $('semail').value=''; } drawSellers(j); };
 
 $('q').oninput=render; $('refresh').onclick=load;
 $('go').onclick=()=>{ KEY=$('key').value.trim(); try{localStorage.setItem('glowHubKey',KEY)}catch(e){} load(); };
