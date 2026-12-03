@@ -70,7 +70,7 @@ let code='', uid=''; try{ code=localStorage.getItem('glowSeller')||''; uid=local
 async function open_(c){
   $('err').textContent='';
   const j=await (await fetch(API+'?'+new URLSearchParams({action:'sellerStats',code:c,uid:uid}))).json();
-  if(!j.ok){ $('login').style.display='block'; $('me').style.display='none'; $('err').textContent=c?j.error:''; return; }
+  if(!j.ok){ $('login').style.display='block'; $('me').style.display='none'; $('err').textContent=c?'That code is not right. Check the code Mr. Gavaldon sent you.':''; return; }
   try{ localStorage.setItem('glowSeller',c.toUpperCase()); localStorage.setItem('glowSellerUid',uid); }catch(e){}
   $('login').style.display='none'; $('me').style.display='block';
   $('name').textContent=j.seller; $('cid').textContent=c.toUpperCase(); $('lamps').textContent=j.lamps; $('money').textContent='$'+j.money; $('owe').textContent='$'+(j.owe||0);
