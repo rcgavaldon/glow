@@ -8,7 +8,7 @@ import imageio_ffmpeg
 code=re.sub(r'[^A-Z0-9]','',sys.argv[1].upper())
 src=sys.argv[2] if len(sys.argv)>2 else max(glob.glob(os.path.expanduser('~/Downloads/video_*.mp4')),key=os.path.getmtime)
 os.makedirs('videos',exist_ok=True); out=f'videos/{code}.mp4'
-CROP='crop=760:570:484:185,scale=1280:960,eq=brightness=0.05:contrast=1.12:saturation=1.15:gamma=1.08,unsharp=5:5:0.6'   # 12/2: tighter on the lamp at plate centre (P2S camera) + brighter/punchier
+CROP='crop=760:570:484:185,scale=1280:960,eq=gamma=0.8:contrast=1.08:saturation=1.15,unsharp=5:5:0.5'   # 12/3: toned DOWN - the old brighten grade blew out the white lamp (Robert: glare too much)
 subprocess.run([imageio_ffmpeg.get_ffmpeg_exe(),'-y','-loglevel','error','-i',src,'-vf',CROP,'-an','-c:v','libx264','-crf','22','-pix_fmt','yuv420p','-movflags','+faststart',out],check=True)
 print('cropped',src,'->',out)
 subprocess.run([sys.executable,'publish.py',code,'--video',out],check=True)
