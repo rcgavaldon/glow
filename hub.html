@@ -52,6 +52,7 @@
       <div class="k" style="margin-bottom:10px"><b style="font-size:18px">Create a seller ID</b>
         <div class="bar"><input id="sname" placeholder="Student full name" style="flex:2;min-width:180px;padding:8px 12px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--ink)">
         <input id="scode" placeholder="4-digit code (not starting with 0)" inputmode="numeric" style="flex:1;min-width:140px;padding:8px 12px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--ink)">
+        <button id="srand" type="button" title="Random 4-digit code">🎲 Random</button>
         <input id="suid" type="hidden" value="">
         <input id="semail" placeholder="email (optional)" style="flex:2;min-width:160px;padding:8px 12px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--ink)">
         <button id="sadd" style="background:var(--gold);color:#fff;border-color:var(--gold)">Create ID</button></div>
@@ -113,8 +114,10 @@ async function showProof(id,b){ b.disabled=true; const w=window.open('','_blank'
   catch(e){ if(w) w.close(); alert('Could not open the screenshot: '+e.message); } b.disabled=false; }
 // ---- sellers tab ----
 async function sellers(body){ const r=await fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(Object.assign({action:'sellers',key:KEY},body||{}))}); return r.json(); }
+let USED=new Set();
+$('srand').onclick=()=>{ let c; do{ c=String(1000+Math.floor(Math.random()*9000)); }while(USED.has(c)); $('scode').value=c; };
 function drawSellers(j){
-  if(!j.ok){ $('serr').textContent=j.error; return; } $('serr').textContent='';
+  if(!j.ok){ $('serr').textContent=j.error; return; } $('serr').textContent=''; USED=new Set(j.sellers.map(s=>String(s.code)));
   if(j.marked!==undefined) alert('Marked $'+j.marked+' cash as turned in.');
   $('srows').innerHTML=j.sellers.sort((a,b)=>b.owe-a.owe||b.money-a.money).map(s=>`<tr><td><b>${esc(s.name)}</b><div class="mut">${esc(s.email)}</div></td><td><code style="font-size:15px">${esc(s.code)}</code> <button class="tg cc" data-name="${esc(s.name)}">change</button></td><td>${s.lamps}</td><td>$${s.money}</td>
     <td>${s.owe?`<b style="color:#8a6200">$${s.owe}</b> <button class="tg ci" data-name="${esc(s.name)}" data-owe="${s.owe}">Got $${s.owe} cash</button>`:'$0'}</td><td class="hide-sm">$${s.cashIn} cash in<div class="mut">$${s.apps} Cash App/Venmo</div></td>
