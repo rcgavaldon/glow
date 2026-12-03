@@ -93,8 +93,8 @@
       <div id="contactBox"><label id="contactLab">Personal email for your confirmation (not your school email) &mdash; or your phone number if you don't have one</label><input id="contact" maxlength="60" autocomplete="off" inputmode="email"></div>
       <div class="warn">&#9888;&#65039; <b>Your order is NOT paid until you pay in person.</b> Orders without a seller code stay on hold and will not be printed until you pay Mr. Gavaldon (HS 112) or a Chess Club member &mdash; or pay with Cash App / Venmo on the next screen.</div>
       <p style="margin:14px 0 4px"><b>Bring the total to Mr. Gavaldon (Room HS 112) or a Chess Club member to pay.</b> We start printing once you pay &mdash; ready <b>24&ndash;48 hours</b> after payment. If you are paying a seller right now, they type their code:</p>
-      <input id="scode" placeholder="Seller code" autocomplete="off" style="text-transform:uppercase;text-align:center">
-      <button id="paynow">Pay &amp; place order</button>
+      <input id="scode" inputmode="numeric" placeholder="Seller code" autocomplete="off" style="text-transform:uppercase;text-align:center">
+      <button id="paynow">Paid cash &mdash; place order</button>
       <button id="paylater" style="background:none;color:var(--gold);font-size:15px;padding:6px">Place order now, pay in person later</button>
       <div class="err" id="perr"></div>
     </div>
@@ -108,9 +108,9 @@
     <div id="payBox"><div class="warn" id="dwarn">&#9888;&#65039; <b>NOT PAID YET.</b> Your order is on hold and will not be printed until you pay.</div>
       <p><b>Bring <span id="dprice"></span> to Mr. Gavaldon (Room HS 112) or a Chess Club member.</b><br>We start printing once you pay &mdash; ready 24&ndash;48 hours after payment.</p>
       <div id="appPayBox" class="hide" style="text-align:left;margin:10px 0 4px"><b>Pay now from your phone:</b><div class="apay"><a id="cashBtn" target="_blank" rel="noopener" style="background:#00c244">Cash App</a><a id="venmoBtn" target="_blank" rel="noopener" style="background:#008cff">Venmo</a></div><div style="font-size:13px;color:var(--muted);margin-top:6px">Put your cart number <b id="noteCart"></b> in the note. Your order switches to PAID once Mr. Gavaldon confirms the payment, and you'll get an email that your lamp is being made.</div></div>
-      <p id="inPerson" style="margin:12px 0 4px;font-size:14px">Paying a seller in person? They type their code here:</p>
-      <input id="pcode" placeholder="Seller code" autocomplete="off" style="text-transform:uppercase;text-align:center">
-      <button id="pay2">Mark as paid</button>
+      <p id="inPerson" style="margin:12px 0 4px;font-size:14px">Paying a seller in <b>cash</b>? They type their code here (Cash App / Venmo: the seller marks it on their seller page with your screenshot):</p>
+      <input id="pcode" inputmode="numeric" placeholder="Seller code" autocomplete="off" style="text-transform:uppercase;text-align:center">
+      <button id="pay2">Paid cash &mdash; mark as paid</button>
       <div class="err" id="perr2"></div>
     </div>
     <p style="font-size:13px;color:var(--muted)">&#128231; If you gave an email, look for a confirmation from <b>DV Chess Club</b> &mdash; check your <b>Spam / Junk</b> folder too.</p>
