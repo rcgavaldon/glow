@@ -64,7 +64,7 @@
 </main>
 <script>
 // Auto-update: if a newer version of this page is live, reload once to get it (never mid-typing)
-const BUILD='20261204-105127';
+const BUILD='20261204-105713';
 (function(){ let dirty=false; document.addEventListener('input',()=>{dirty=true;},true);
   const chk=async(onShow)=>{ try{
     const v=(await (await fetch('version.json?ts='+Date.now(),{cache:'no-store'})).json()).v;
@@ -106,7 +106,7 @@ function render(){
     .sort((a,b)=>filt==='todeliver'?(Number(a.Period)-Number(b.Period)):0);
   $('rows').innerHTML=list.map(o=>{ const st=LBL[stage(o)]; const w=[o['Line 1'],o['Line 2'],o['Line 3'],o['Line 4']].filter(x=>x).join(' / ');
     return `<tr><td><b>${esc(o['Order #'])}</b><div class="mut">cart ${esc(o.Cart)}</div></td>
-      <td><b>${esc(o['Deliver to'])}</b><div class="mut">${o.Channel==='Out of school'?'<b style="color:#b07a1e">OUT OF SCHOOL</b> &bull; via '+esc(o['Seller link']||o['Paid to']||'')+(o.Contact?' &bull; '+esc(o.Contact):''):(o.Pickup==='Yes'?'<b style="color:#1e7ab0">PICKUP HS 112</b>':'grade '+esc(o.Grade)+' &bull; period '+esc(o.Period)+(o.Teacher?' &bull; '+esc(o.Teacher):''))}${o.Anonymous==='Yes'?' &bull; <b style="color:#b0401e">ANONYMOUS</b>':''}</div></td>
+      <td><b>${esc(o['Deliver to'])}</b><div class="mut">${o.Channel==='Out of school'?'<b style="color:#b07a1e">OUT OF SCHOOL</b> &bull; via '+esc(o['Seller link']||o['Paid to']||'')+(o.Contact?' &bull; '+esc(o.Contact):''):'grade '+esc(o.Grade)+' &bull; period '+esc(o.Period)+(o.Teacher?' &bull; '+esc(o.Teacher):'')}${o.Pickup==='Yes'?' &bull; <b style="color:#1e7ab0">PICKUP HS 112</b>':''}${o.Anonymous==='Yes'?' &bull; <b style="color:#b0401e">ANONYMOUS</b>':''}</div></td>
       <td>${esc(o.Design)} &bull; ${esc(o.Style)}${w?`<div><b>${esc(w)}</b></div>`:''}${o['Gift message']?`<div class="mut">“${esc(o['Gift message'])}”</div>`:''}</td>
       <td class="hide-sm">${esc(o['Buyer name'])}${o['Buyer email']?'<div class="mut">'+esc(o['Buyer email'])+'</div>':''}${o['Buyer 1st period']?'<div class="mut">1st per: '+esc(o['Buyer 1st period'])+'</div>':''}${o.Channel!=='Out of school'&&o.Contact?'<div class="mut">'+esc(o.Contact)+'</div>':''}<div class="mut">$${esc(o.Price)} ${o['Paid to']?'&bull; paid to '+esc(o['Paid to']):''}${o['Pay method']?' &bull; '+esc(o['Pay method']):''}${o['Pay method']==='Cash'?(o['Cash in']?' &bull; cash turned in':' &bull; <b style="color:#8a6200">cash not turned in</b>'):''}</div>${o.Proof?`<button class="tg pf" data-id="${esc(o.Proof)}">&#128247; Screenshot</button>`:''}</td>
       <td><span class="st ${st[1]}">${st[0]}</span></td>
