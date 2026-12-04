@@ -13,13 +13,16 @@ def key(code): return hashlib.pbkdf2_hmac('sha256',code.encode(),b'glow-lamps-v1
 b64=lambda b: base64.b64encode(b).decode()
 def enc(k,data):
     iv=os.urandom(12); return iv,AESGCM(k).encrypt(iv,data,None)
-ap=argparse.ArgumentParser(); ap.add_argument('code'); ap.add_argument('--video'); ap.add_argument('--message')
+ap=argparse.ArgumentParser(); ap.add_argument('code'); ap.add_argument('--video'); ap.add_argument('--message'); ap.add_argument('--from', dest='frm')
 a=ap.parse_args(); code=norm(a.code); i=ident(code); k=key(code)
 os.makedirs('data',exist_ok=True); os.makedirs('v',exist_ok=True)
 p=f'data/{i}.json'; rec={}
 if os.path.exists(p):
     d=json.load(open(p)); rec=json.loads(AESGCM(k).decrypt(base64.b64decode(d['iv']),base64.b64decode(d['ct']),None))
 if a.message is not None: rec['message']=a.message
+if a.frm is not None:
+    if a.frm: rec['from']=a.frm
+    else: rec.pop('from',None)
 if a.video:
     if re.match(r'https?://',a.video): rec.update(video=a.video,kind='url'); rec.pop('viv',None)
     else:

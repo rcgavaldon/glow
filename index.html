@@ -15,6 +15,7 @@
   .card{background:var(--card);border-radius:14px;padding:22px;box-shadow:0 2px 14px rgba(0,0,0,.08)}
   .vid{position:relative;padding-top:56.25%;border-radius:10px;overflow:hidden;background:#000}
   .vid iframe,.vid video{position:absolute;inset:0;width:100%;height:100%;border:0}
+  .from{font-style:italic;color:var(--muted);margin:-10px 0 16px}
   .msg{font-family:Georgia,serif;font-size:21px;line-height:1.4;margin:4px 0 18px;white-space:pre-line}
   .flame{font-size:54px;line-height:1;margin:6px 0 10px}
   a.btn{display:inline-block;margin-top:14px;padding:10px 18px;border-radius:999px;background:var(--gold);color:#fff;text-decoration:none}
@@ -53,14 +54,15 @@ const pending='<div class="flame">🕯️</div><p><b>Your print is being made!</
   if(!r.ok){box.innerHTML=pending;return;}
   const d=await r.json(), k=await keyFor(code);
   const o=JSON.parse(new TextDecoder().decode(await dec(k,unb64(d.iv),unb64(d.ct))));
-  let html=o.message?'<div class="msg"></div>':'';
+  let html=(o.message?'<div class="msg"></div>':'')+(o.from?'<div class="from"></div>':'');
+  const fill=()=>{ if(o.message) box.querySelector('.msg').textContent='“'+o.message+'”'; if(o.from) box.querySelector('.from').textContent='From: '+o.from; };
   if(o.video){
     let src=o.video;
-    if(o.kind==='enc'){box.innerHTML=html+'<p>Loading your video…</p>'; if(o.message) box.querySelector('.msg').textContent='“'+o.message+'”';
+    if(o.kind==='enc'){box.innerHTML=html+'<p>Loading your video…</p>'; fill();
       const ct=await (await fetch(o.video)).arrayBuffer(); src=URL.createObjectURL(new Blob([await dec(k,unb64(o.viv),ct)],{type:'video/mp4'}));}
     html+='<p><b>Watch your print being made!</b></p>'+embed(src)+'<p style="color:var(--muted);font-size:14px;margin-top:12px">Every layer of your print, start to finish.</p>';
   } else html+=pending;
-  box.innerHTML=html; if(o.message) box.querySelector('.msg').textContent='“'+o.message+'”';
+  box.innerHTML=html; fill();
 })().catch(()=>{box.innerHTML='<p>Couldn’t load right now — try again in a minute.</p>';});
 </script>
 </body>
