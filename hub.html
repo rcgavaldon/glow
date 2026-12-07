@@ -22,7 +22,7 @@
   th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
   th{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;background:rgba(176,122,30,.07)}
   .st{font-size:12px;font-weight:700;padding:2px 8px;border-radius:999px;white-space:nowrap}
-  .s-wait{background:#fff3cd;color:var(--wait)} .s-paid{background:#d9f2e1;color:var(--ok)} .s-pr{background:#dce9fb;color:var(--blue)} .s-del{background:#e6e6e6;color:#444}
+  .s-wait{background:#fff3cd;color:var(--wait)} .s-paid{background:#d9f2e1;color:var(--ok)} .s-pr{background:#dce9fb;color:var(--blue)} .s-del{background:#e6e6e6;color:#444} .s-pack{background:#f3e3fb;color:#7a3e9d}
   .tg{border:1px solid var(--line);background:none;color:var(--ink);border-radius:8px;padding:3px 8px;font-size:12px;cursor:pointer;margin:1px}
   .tg.on{background:var(--ok);color:#fff;border-color:var(--ok)}
   .mut{color:var(--muted);font-size:12px}
@@ -80,9 +80,9 @@ const API = 'https://script.google.com/macros/s/AKfycbwjGLyOPWmt-HEdDSuqC_hzxM0v
 const $=id=>document.getElementById(id); const esc=t=>String(t??'').replace(/&/g,'&amp;').replace(/</g,'&lt;');
 let KEY=''; try{ KEY=localStorage.getItem('glowHubKey')||''; }catch(e){}
 let orders=[], filt='all';
-const FILTERS=[['all','All'],['wait','Waiting for payment'],['toprint','Paid — to print'],['todeliver','Printed — to deliver'],['done','Delivered']];
-const stage=o=>o.Delivered?'done':o.Printed?'todeliver':o.Status==='PAID'?'toprint':'wait';
-const LBL={wait:['Waiting for payment','s-wait'],toprint:['Paid — to print','s-paid'],todeliver:['Printed — to deliver','s-pr'],done:['Delivered','s-del']};
+const FILTERS=[['all','All'],['wait','Waiting for payment'],['toprint','Paid — to print'],['topack','Printed — to pack'],['todeliver','Packed — to deliver'],['done','Delivered']];
+const stage=o=>o.Delivered?'done':o.Printed?(o.Packed?'todeliver':'topack'):o.Status==='PAID'?'toprint':'wait';
+const LBL={wait:['Waiting for payment','s-wait'],toprint:['Paid — to print','s-paid'],topack:['Printed — to pack','s-pack'],todeliver:['Packed — to deliver','s-pr'],done:['Delivered','s-del']};
 async function load(){
   const r=await fetch(API+'?'+new URLSearchParams({action:'list',key:KEY})); const j=await r.json();
   if(!j.ok){ try{localStorage.removeItem('glowHubKey')}catch(e){} showLogin(j.error); return; }
@@ -93,7 +93,7 @@ let chan='all';
 function render(){
   const paid=orders.filter(o=>o.Status==='PAID'); const money=a=>a.reduce((s,o)=>s+Number(o.Price||0),0);
   const c=k=>orders.filter(o=>stage(o)===k).length;
-  $('kpis').innerHTML=[[orders.length,'Lamps ordered'],['$'+money(paid),'Collected'],['$'+money(orders.filter(o=>o.Status!=='PAID')),'Still owed'],['$'+money(paid.filter(o=>o['Pay method']==='Cash'&&!o['Cash in']&&o['Paid to'])),'Cash with sellers'],[c('toprint'),'To print'],[c('todeliver'),'To deliver'],[c('done'),'Delivered']].map(([v,l])=>`<div class="k"><b>${v}</b><span>${l}</span></div>`).join('');
+  $('kpis').innerHTML=[[orders.length,'Lamps ordered'],['$'+money(paid),'Collected'],['$'+money(orders.filter(o=>o.Status!=='PAID')),'Still owed'],['$'+money(paid.filter(o=>o['Pay method']==='Cash'&&!o['Cash in']&&o['Paid to'])),'Cash with sellers'],[c('toprint'),'To print'],[c('topack'),'To pack'],[c('todeliver'),'To deliver'],[c('done'),'Delivered']].map(([v,l])=>`<div class="k"><b>${v}</b><span>${l}</span></div>`).join('');
   const by={}; paid.forEach(o=>{ const s=o['Paid to']||'?'; by[s]=(by[s]||0)+Number(o.Price||0); });
   $('sellers').innerHTML=Object.entries(by).map(([s,v])=>`<span>${esc(s)}: <b>$${v}</b></span>`).join('');
   $('filters').innerHTML=FILTERS.map(([k,l])=>`<button class="f ${filt===k?'on':''}" data-f="${k}">${l} (${k==='all'?orders.length:c(k)})</button>`).join('');
@@ -103,7 +103,7 @@ function render(){
   $('chan').innerHTML=[['all','All'],['in','In school'],['out','Out of school']].map(([k,l])=>`<button class="f ${chan===k?'on':''}" data-c="${k}">${l} (${k==='all'?orders.length:orders.filter(o=>k==='out'?isOut(o):!isOut(o)).length})</button>`).join('');
   [...$('chan').children].forEach(b=>b.onclick=()=>{ chan=b.dataset.c; render(); });
   const list=orders.filter(o=>(chan==='all'||(chan==='out')===isOut(o))&&(filt==='all'||stage(o)===filt)&&(!q||JSON.stringify(o).toLowerCase().includes(q)))
-    .sort((a,b)=>filt==='todeliver'?(Number(a.Period)-Number(b.Period)):0);
+    .sort((a,b)=>(filt==='todeliver'||filt==='topack')?(Number(a.Period)-Number(b.Period)):0);
   $('rows').innerHTML=list.map(o=>{ const st=LBL[stage(o)]; const w=[o['Line 1'],o['Line 2'],o['Line 3'],o['Line 4']].filter(x=>x).join(' / ');
     return `<tr><td><b>${esc(o['Order #'])}</b><div class="mut">cart ${esc(o.Cart)}</div></td>
       <td><b>${esc(o['Deliver to'])}</b><div class="mut">${o.Channel==='Out of school'?'<b style="color:#b07a1e">OUT OF SCHOOL</b> &bull; via '+esc(o['Seller link']||o['Paid to']||'')+(o.Contact?' &bull; '+esc(o.Contact):''):'grade '+esc(o.Grade)+' &bull; period '+esc(o.Period)+(o.Teacher?' &bull; '+esc(o.Teacher):'')}${o.Pickup==='Yes'?' &bull; <b style="color:#1e7ab0">PICKUP HS 112</b>':''}${o.Anonymous==='Yes'?' &bull; <b style="color:#b0401e">ANONYMOUS</b>':''}</div></td>
@@ -113,6 +113,7 @@ function render(){
       <td>${o.Status!=='PAID'?`<button class="tg" data-c="${esc(o['Order #'])}" data-k="Paid">Mark paid</button>`:''}
           ${o['Pay method']==='Cash'?`<button class="tg ${o['Cash in']?'on':''}" data-c="${esc(o['Order #'])}" data-k="Cash in">Cash in</button>`:''}
           <button class="tg ${o.Printed?'on':''}" data-c="${esc(o['Order #'])}" data-k="Printed">Printed</button>
+          <button class="tg ${o.Packed?'on':''}" data-c="${esc(o['Order #'])}" data-k="Packed">Packed</button>
           <button class="tg ${o.Delivered?'on':''}" data-c="${esc(o['Order #'])}" data-k="Delivered">Delivered</button></td></tr>`; }).join('') || `<tr><td colspan="6" class="mut">No orders here yet.</td></tr>`;
   [...document.querySelectorAll('.pf')].forEach(b=>b.onclick=()=>showProof(b.dataset.id,b));
   [...document.querySelectorAll('.tg:not(.pf)')].forEach(b=>b.onclick=async()=>{ b.disabled=true; const on=!b.classList.contains('on');
