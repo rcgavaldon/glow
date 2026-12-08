@@ -79,6 +79,7 @@
       <div class="grid"><div><label>Grade</label><select id="dgrade"><option value="">Pick&hellip;</option><option>7</option><option>8</option><option>9</option><option>10</option><option>11</option><option>12</option><option>Staff</option></select></div>
         <input type="hidden" id="dper" value="1"></div>
       <div id="dteachBox"><label>Their 1st period teacher (we deliver during 1st period only)</label><input id="dteach" maxlength="30" autocomplete="off" placeholder="e.g. Mr. Smith"></div>
+      <div id="droomBox"><label>Their 1st period room # (if you know it)</label><input id="droom" maxlength="10" autocomplete="off" placeholder="e.g. HS 112"></div>
       </div>
       <label id="anonBox" class="hide" style="display:flex;gap:10px;align-items:flex-start;font-size:15px;color:var(--fg,#eee);margin:10px 0;cursor:pointer"><input type="checkbox" id="anon" style="width:20px;height:20px;margin:2px 0 0;flex:none"><span><b>Send it anonymously</b> &mdash; we won't say who it's from. Their QR page will say <i>From: a Secret Santa</i></span></label>
       <label>Gift message (optional) &mdash; shows up when they scan the QR code on the bottom <span class="cnt" id="giftc"></span></label>
@@ -290,17 +291,17 @@ const esc=t=>String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;');
 function descr(it){ const w=(it.words||[]).filter(x=>x); return `${esc(it.design)} &bull; ${esc(it.style)}${w.length?': <b>'+esc(w.join(' / '))+'</b>':''}`; }
 function showCart(){
   $('cart').classList.toggle('hide',!cart.length);
-  $('items').innerHTML=cart.map((it,i)=>`<div class="it"><div>${descr(it)}<br><span style="color:var(--muted)">For ${esc(it.dname)}${OUT?'':` &bull; grade ${esc(it.dgrade)} &bull; period ${esc(it.dper)} &bull; ${esc(it.dteach||'')}`}${it.pickup?' &bull; <b>pick up in HS 112</b>':' &bull; deliver'}${it.anon?' &bull; <b>anonymous (Secret Santa)</b>':''}</span></div><div style="text-align:right">$${it.price}<br><button class="x" data-i="${i}">remove</button></div></div>`).join('');
+  $('items').innerHTML=cart.map((it,i)=>`<div class="it"><div>${descr(it)}<br><span style="color:var(--muted)">For ${esc(it.dname)}${OUT?'':` &bull; grade ${esc(it.dgrade)} &bull; period ${esc(it.dper)} &bull; ${esc(it.dteach||'')}${it.droom?' &bull; room '+esc(it.droom):''}`}${it.pickup?' &bull; <b>pick up in HS 112</b>':' &bull; deliver'}${it.anon?' &bull; <b>anonymous (Secret Santa)</b>':''}</span></div><div style="text-align:right">$${it.price}<br><button class="x" data-i="${i}">remove</button></div></div>`).join('');
   [...$('items').querySelectorAll('.x')].forEach(b=>b.onclick=()=>{ cart.splice(+b.dataset.i,1); showCart(); });
   $('ctotal').textContent=cart.length?`Total: $${cart.reduce((a,it)=>a+it.price,0)} for ${cart.length} lamp${cart.length>1?'s':''}`:'';
   if(!cart.length){ $('form').classList.remove('hide'); $('pay').classList.add('hide'); $('cartBtns').classList.remove('hide'); }
 }
-function resetLamp(){ design=null; style=null; [...document.querySelectorAll('.opt.on')].forEach(o=>o.classList.remove('on')); $('lines').innerHTML=''; $('dname').value=''; $('gift').value=''; $('dgrade').value=''; $('dper').value='1'; $('dteach').value=''; $('anon').checked=false; $('pickup').checked=false; $('deliver').checked=false; syncPickup(); draw(); }
+function resetLamp(){ design=null; style=null; [...document.querySelectorAll('.opt.on')].forEach(o=>o.classList.remove('on')); $('lines').innerHTML=''; $('dname').value=''; $('gift').value=''; $('dgrade').value=''; $('dper').value='1'; $('dteach').value=''; $('droom').value=''; $('anon').checked=false; $('pickup').checked=false; $('deliver').checked=false; syncPickup(); draw(); }
 $('add').onclick=()=>{
   const p=problem(); $('err').textContent=p; if(p) return;
   const msg=style==='Heart message'; let w=words().map(x=>tidy(x,msg));
   if(style==='Initials in a heart') w=[(w[0]+w[1]).toUpperCase()];
-  cart.push({design,style,words:w,price:STYLES[style].price,dname:$('dname').value.trim(),dgrade:$('dgrade').value,dper:$('dper').value,dteach:$('dteach').value.trim(),gift:$('gift').value.trim(),anon:$('deliver').checked&&$('anon').checked,pickup:$('pickup').checked});
+  cart.push({design,style,words:w,price:STYLES[style].price,dname:$('dname').value.trim(),dgrade:$('dgrade').value,dper:$('dper').value,dteach:$('dteach').value.trim(),droom:$('droom').value.trim(),gift:$('gift').value.trim(),anon:$('deliver').checked&&$('anon').checked,pickup:$('pickup').checked});
   resetLamp(); $('form').classList.add('hide'); showCart(); $('cart').scrollIntoView({behavior:'smooth'});
 };
 $('more').onclick=()=>{ $('form').classList.remove('hide'); window.scrollTo({top:0,behavior:'smooth'}); };
@@ -320,7 +321,7 @@ async function place(withCode,method,proof){
   if(ct&&!/^[^@\s]+@[^@\s]+\.[a-z]{2,}$/i.test(ct)&&ct.replace(/\D/g,'').length<10){ $('perr').textContent='That doesn\'t look like an email or a 10-digit phone number.'; return; }
   const code=withCode?($('scode').value||'').trim():''; if(withCode&&!code){ $('perr').textContent='The seller needs to type their code (or choose pay later).'; return; }
   const btns=[$('paynow'),$('paylater'),$('paynowCA'),$('paynowVM')]; btns.forEach(b=>b.disabled=true);
-  try{ const j=await api('POST',{action:'create',token:tok,ref:REF,out:OUT,contact:($('contact')||{}).value||'',bteach:OUT?'':$('bteach').value,buyer:$('buyer').value,seller:code,uid:withCode?$('suid').value:'',method:method||'Cash',proof:proof||'',items:cart.map(it=>({design:it.design,style:it.style,l1:it.words[0]||'',l2:it.words[1]||'',l3:it.words[2]||'',l4:it.words[3]||'',dname:it.dname,dgrade:it.dgrade,dper:it.dper,dteach:it.dteach||'',gift:it.gift,anon:!!it.anon,pickup:!!it.pickup}))});
+  try{ const j=await api('POST',{action:'create',token:tok,ref:REF,out:OUT,contact:($('contact')||{}).value||'',bteach:OUT?'':$('bteach').value,buyer:$('buyer').value,seller:code,uid:withCode?$('suid').value:'',method:method||'Cash',proof:proof||'',items:cart.map(it=>({design:it.design,style:it.style,l1:it.words[0]||'',l2:it.words[1]||'',l3:it.words[2]||'',l4:it.words[3]||'',dname:it.dname,dgrade:it.dgrade,dper:it.dper,dteach:it.dteach||'',droom:it.droom||'',gift:it.gift,anon:!!it.anon,pickup:!!it.pickup}))});
     if(!j.ok){ if(/^LOGIN/.test(j.error)){ setTok(''); } throw new Error(j.error.replace(/^LOGIN: /,'')); } cart=[]; showDone(j); }
   catch(e){ $('perr').textContent='Could not place the order: '+e.message; } finally{ btns.forEach(b=>b.disabled=false); }
 }
@@ -367,7 +368,7 @@ document.addEventListener('input',e=>{ const el=e.target; if(!/^(INPUT|TEXTAREA)
 function syncPickup(){ $('anonBox').classList.toggle('hide', !$('deliver').checked); if(!$('deliver').checked) $('anon').checked=false; }
 $('pickup').onchange=syncPickup; $('deliver').onchange=syncPickup;
 if(OUT){
-  $('dgrade').closest('.grid').classList.add('hide'); $('dteachBox').classList.add('hide'); $('bteachBox').classList.add('hide');
+  $('dgrade').closest('.grid').classList.add('hide'); $('dteachBox').classList.add('hide'); $('droomBox').classList.add('hide'); $('bteachBox').classList.add('hide');
   $('contactLab').textContent='Your phone number or email (so your seller can reach you)';
   document.querySelectorAll('#pay .warn').forEach(w=>w.classList.add('hide'));
   [...document.querySelectorAll('label')].forEach(l=>{ if(/Deliver to/.test(l.textContent)) l.innerHTML='Who is it for? &mdash; their name'; });
