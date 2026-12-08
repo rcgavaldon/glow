@@ -80,9 +80,10 @@ const API = 'https://script.google.com/macros/s/AKfycbwjGLyOPWmt-HEdDSuqC_hzxM0v
 const $=id=>document.getElementById(id); const esc=t=>String(t??'').replace(/&/g,'&amp;').replace(/</g,'&lt;');
 let KEY=''; try{ KEY=localStorage.getItem('glowHubKey')||''; }catch(e){}
 let orders=[], filt='all';
-const FILTERS=[['all','All'],['wait','Waiting for payment'],['toprint','Paid — to print'],['topack','Printed — to pack'],['todeliver','Packed — to deliver'],['done','Delivered']];
-const stage=o=>o.Delivered?'done':o.Printed?(o.Packed?'todeliver':'topack'):o.Status==='PAID'?'toprint':'wait';
-const LBL={wait:['Waiting for payment','s-wait'],toprint:['Paid — to print','s-paid'],topack:['Printed — to pack','s-pack'],todeliver:['Packed — to deliver','s-pr'],done:['Delivered','s-del']};
+const FILTERS=[['all','All'],['wait','Waiting for payment'],['toprint','Paid — to print'],['topack','Printed — to pack'],['todeliver','Packed — to deliver'],['done','Delivered'],['cancel','Cancelled']];
+const isX=o=>/^CANCEL/i.test(o.Status||'');
+const stage=o=>isX(o)?'cancel':o.Delivered?'done':o.Printed?(o.Packed?'todeliver':'topack'):o.Status==='PAID'?'toprint':'wait';
+const LBL={wait:['Waiting for payment','s-wait'],toprint:['Paid — to print','s-paid'],topack:['Printed — to pack','s-pack'],todeliver:['Packed — to deliver','s-pr'],done:['Delivered','s-del'],cancel:['Cancelled','s-wait']};
 async function load(){
   const r=await fetch(API+'?'+new URLSearchParams({action:'list',key:KEY})); const j=await r.json();
   if(!j.ok){ try{localStorage.removeItem('glowHubKey')}catch(e){} showLogin(j.error); return; }
@@ -91,18 +92,18 @@ async function load(){
 function showLogin(e){ $('app').style.display='none'; $('login').style.display='block'; $('lerr').textContent=e?('Key not accepted: '+e):''; }
 let chan='all';
 function render(){
-  const paid=orders.filter(o=>o.Status==='PAID'); const money=a=>a.reduce((s,o)=>s+Number(o.Price||0),0);
+  const live=orders.filter(o=>!isX(o)); const paid=live.filter(o=>o.Status==='PAID'); const money=a=>a.reduce((s,o)=>s+Number(o.Price||0),0);
   const c=k=>orders.filter(o=>stage(o)===k).length;
-  $('kpis').innerHTML=[[orders.length,'Lamps ordered'],['$'+money(paid),'Collected'],['$'+money(orders.filter(o=>o.Status!=='PAID')),'Still owed'],['$'+money(paid.filter(o=>o['Pay method']==='Cash'&&!o['Cash in']&&o['Paid to'])),'Cash with sellers'],[c('toprint'),'To print'],[c('topack'),'To pack'],[c('todeliver'),'To deliver'],[c('done'),'Delivered']].map(([v,l])=>`<div class="k"><b>${v}</b><span>${l}</span></div>`).join('');
+  $('kpis').innerHTML=[[live.length,'Lamps ordered'],['$'+money(paid),'Collected'],['$'+money(live.filter(o=>o.Status!=='PAID')),'Still owed'],['$'+money(paid.filter(o=>o['Pay method']==='Cash'&&!o['Cash in']&&o['Paid to'])),'Cash with sellers'],[c('toprint'),'To print'],[c('topack'),'To pack'],[c('todeliver'),'To deliver'],[c('done'),'Delivered']].map(([v,l])=>`<div class="k"><b>${v}</b><span>${l}</span></div>`).join('');
   const by={}; paid.forEach(o=>{ const s=o['Paid to']||'?'; by[s]=(by[s]||0)+Number(o.Price||0); });
   $('sellers').innerHTML=Object.entries(by).map(([s,v])=>`<span>${esc(s)}: <b>$${v}</b></span>`).join('');
-  $('filters').innerHTML=FILTERS.map(([k,l])=>`<button class="f ${filt===k?'on':''}" data-f="${k}">${l} (${k==='all'?orders.length:c(k)})</button>`).join('');
+  $('filters').innerHTML=FILTERS.map(([k,l])=>`<button class="f ${filt===k?'on':''}" data-f="${k}">${l} (${k==='all'?live.length:c(k)})</button>`).join('');
   [...$('filters').children].forEach(b=>b.onclick=()=>{ filt=b.dataset.f; render(); });
   const q=$('q').value.toLowerCase();
   const isOut=o=>o.Channel==='Out of school';
-  $('chan').innerHTML=[['all','All'],['in','In school'],['out','Out of school']].map(([k,l])=>`<button class="f ${chan===k?'on':''}" data-c="${k}">${l} (${k==='all'?orders.length:orders.filter(o=>k==='out'?isOut(o):!isOut(o)).length})</button>`).join('');
+  $('chan').innerHTML=[['all','All'],['in','In school'],['out','Out of school']].map(([k,l])=>`<button class="f ${chan===k?'on':''}" data-c="${k}">${l} (${k==='all'?live.length:live.filter(o=>k==='out'?isOut(o):!isOut(o)).length})</button>`).join('');
   [...$('chan').children].forEach(b=>b.onclick=()=>{ chan=b.dataset.c; render(); });
-  const list=orders.filter(o=>(chan==='all'||(chan==='out')===isOut(o))&&(filt==='all'||stage(o)===filt)&&(!q||JSON.stringify(o).toLowerCase().includes(q)))
+  const list=(filt==='cancel'?orders:live).filter(o=>(chan==='all'||(chan==='out')===isOut(o))&&(filt==='all'||stage(o)===filt)&&(!q||JSON.stringify(o).toLowerCase().includes(q)))
     .sort((a,b)=>(filt==='todeliver'||filt==='topack')?(Number(a.Period)-Number(b.Period)):0);
   $('rows').innerHTML=list.map(o=>{ const st=LBL[stage(o)]; const w=[o['Line 1'],o['Line 2'],o['Line 3'],o['Line 4']].filter(x=>x).join(' / ');
     return `<tr><td><b>${esc(o['Order #'])}</b><div class="mut">cart ${esc(o.Cart)}</div></td>
