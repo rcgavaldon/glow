@@ -45,7 +45,7 @@
     <div class="sellers" id="sellers"></div>
     <div class="bar" id="filters"></div>
     <div class="bar" id="chan"></div>
-    <div class="bar"><input id="q" placeholder="Search name, words, code, period…"><button id="refresh">↻ Refresh</button><button onclick="print()">Print list</button><button id="dsheet" style="background:var(--gold);color:#fff;border-color:var(--gold)">📋 Delivery sheet</button></div>
+    <div class="bar"><input id="q" placeholder="Search name, words, code, period…"><button id="refresh">↻ Refresh</button><button onclick="print()">Print list</button><button id="dsheet" style="background:var(--gold);color:#fff;border-color:var(--gold)">📋 Delivery sheet</button><button id="tsheet">🏷️ Print tags</button></div>
     <table><thead><tr><th>Order</th><th>For (deliver to)</th><th>Lamp</th><th class="hide-sm">Buyer / seller</th><th>Status</th><th>Mark</th></tr></thead><tbody id="rows"></tbody></table>
     </div>
     <div id="sellersView" style="display:none">
@@ -145,6 +145,35 @@ function delivSheet(){
   w.document.close();
 }
 $('dsheet').onclick=delivSheet;
+// Tag list: every paid lamp not yet delivered. To = who it's for; blank line when we don't know.
+function tagTo(o){
+  const n=x=>String(x||'').toLowerCase().replace(/[^a-z ]/g,'').trim().split(/\s+/).filter(Boolean);
+  const to=n(o['Deliver to']), by=n(o['Buyer name']);
+  const lines=[o['Line 1'],o['Line 2'],o['Line 3'],o['Line 4']].filter(x=>x);
+  if(o.Style==='Couple heart'&&lines.length) return lines.join(' & ');            // e.g. David & Crystal
+  const self=!to.length||(to[0]===by[0]&&(to.join(' ').startsWith(by.join(' '))||by.join(' ').startsWith(to.join(' '))));
+  const notName=/christmas|navidad|feliz|merry/i.test(o['Deliver to']||'');
+  if(!self&&!notName) return o['Deliver to'];
+  if(o.Style==='Name + heart'&&lines.length) return lines.join(' ');               // name on the lamp
+  return '';                                                                        // unknown: leave blank
+}
+function tagSheet(){
+  const L=orders.filter(o=>!isX(o)&&o.Status==='PAID'&&!o.Delivered).sort((a,b)=>String(a['Order #']).localeCompare(String(b['Order #'])));
+  const tr=L.map(o=>{ const t=tagTo(o), f=o.Anonymous==='Yes'?'Secret Santa':(o['Buyer name']||'');
+    return `<tr><td class="cb"></td><td><b>${esc(String(o['Order #']).slice(0,4))}</b><div class="m">${esc(o['Order #'])}</div></td><td>${t?'<b>'+esc(t)+'</b>':'<span class="bl"></span>'}</td><td>${esc(f)}</td><td class="m">${o.Printed?(o.Packed?'packed':'printed'):'not printed yet'}</td></tr>`; }).join('');
+  const w=window.open('','_blank'); if(!w){ alert('Allow pop-ups to open the tag list.'); return; }
+  w.document.write(`<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Glow Lamps - Tags to make ${new Date().toLocaleDateString()}</title>
+  <style>body{font:15px/1.35 system-ui,Segoe UI,sans-serif;color:#111;background:#fff;margin:24px}h1{font:700 22px Georgia,serif;margin:0 0 4px}p{margin:0 0 12px;color:#555}
+  table{border-collapse:collapse;width:100%}th,td{border:1px solid #999;padding:8px;text-align:left;vertical-align:middle}th{background:#eee;font-size:12px;text-transform:uppercase}
+  td.cb{width:26px}td.cb:before{content:'';display:inline-block;width:16px;height:16px;border:2px solid #333;border-radius:3px}.m{font-size:11px;color:#666}
+  .bl{display:inline-block;width:150px;border-bottom:1px solid #333;height:14px}
+  button{margin:0 0 14px;padding:8px 14px;font-size:15px;border-radius:8px;border:0;background:#b07a1e;color:#fff}@media print{button{display:none}body{margin:10mm}}</style></head><body>
+  <button onclick="print()">Print / Save as PDF</button>
+  <h1>Glow Lamps — Tags to make</h1><p>${L.length} tag${L.length===1?'':'s'} • write the order number on every tag • leave "To" blank when it's blank here</p>
+  <table><thead><tr><th></th><th>Order #</th><th>To</th><th>From</th><th>Lamp</th></tr></thead><tbody>${tr||'<tr><td colspan="5">No tags to make.</td></tr>'}</tbody></table></body></html>`);
+  w.document.close();
+}
+$('tsheet').onclick=tagSheet;
 async function showProof(id,b){ b.disabled=true; const w=window.open('','_blank');
   try{ const j=await (await fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action:'proof',key:KEY,id:id})})).json();
     if(!j.ok) throw new Error(j.error); if(w){ w.document.title=j.name; w.document.body.style.cssText='margin:0;background:#111;text-align:center';
