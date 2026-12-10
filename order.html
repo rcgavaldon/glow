@@ -152,7 +152,7 @@ var BW_WORDS = ['ass','asses','arse','bitch','bitches','bastard','cock','cocks',
 var BW_PARTS = ['fuck','shit','bitch','nigg','fagg','cunt','whore','pussy','penis','vagina','porn','pendej','chinga','verga','mierda','culer','maricon','panocha'];
 function bwNorm_(s) {
   return String(s || '').toLowerCase()
-    .replace(/[0]/g, 'o').replace(/[@4]/g, 'a').replace(/[1!|]/g, 'i').replace(/3/g, 'e').replace(/[5$]/g, 's').replace(/7/g, 't').replace(/ñ/g, 'n');
+    .replace(/[0]/g, 'o').replace(/[@4]/g, 'a').replace(/[1!|]/g, 'i').replace(/3/g, 'e').replace(/[5$]/g, 's').replace(/7/g, 't').replace(/ñ/g, 'n').normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 }
 function hasBadWord(s) {
   var n = bwNorm_(s);
@@ -185,7 +185,7 @@ function card(el, label, sub, img, on){ const d=document.createElement('div'); d
 DESIGNS.forEach(([n,img])=>{ const d=card($('designs'), n, '', img, ()=>{ design=n; [...$('designs').children].forEach(c=>c.classList.toggle('on',c===d)); draw(); }); });
 Object.entries(STYLES).forEach(([n,s])=>{ const d=card($('styles'), n, s.hint+' &bull; $'+s.price, null, ()=>{ style=n; [...$('styles').children].forEach(c=>c.classList.toggle('on',c===d)); buildLines(); draw(); }); });
 
-function letters(s){ return s.replace(/[^A-Za-z]/g,'').length; }
+function letters(s){ return s.replace(/[^A-Za-z\u00C0-\u00D6\u00D8-\u00F6\u00F8-\u00FF]/g,'').length; }
 function buildLines(){
   const box=$('lines'); box.innerHTML='';
   STYLES[style].lines.forEach(([lab,max,raw],i)=>{
